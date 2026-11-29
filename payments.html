@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>รับชำระเงินและแบ่งงวด — Charoensup Sales &amp; Stock</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="min-h-screen">
+  <div class="flex min-h-screen">
+    <div id="sidebarMount"></div>
+    <div class="flex-1 flex flex-col min-w-0">
+      <div id="headerMount"></div>
+      <main class="flex-1 p-5 lg:p-8 max-w-[1440px] w-full mx-auto">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 card-ui p-6">
+            <h2 class="text-base font-bold text-[#18203a] mb-1">ติดตามยอดค้างชำระและแบ่งงวด</h2>
+            <p class="text-xs text-[#7a849e] mb-4">เลือกรายการขายเพื่อบันทึกรับชำระเงิน (รองรับการแบ่งจ่ายหลายงวด)</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="table-header-soft text-xs font-semibold">
+                    <th class="py-2.5 px-3 rounded-l-xl">เลขที่บิล / ลูกค้า</th>
+                    <th class="py-2.5 px-3 text-right">ยอดสุทธิ</th>
+                    <th class="py-2.5 px-3 text-right">ชำระแล้ว</th>
+                    <th class="py-2.5 px-3 text-right">ค้างชำระ</th>
+                    <th class="py-2.5 px-3 rounded-r-xl text-right">ดำเนินการ</th>
+                  </tr>
+                </thead>
+                <tbody id="paymentsOrderBody" class="text-xs divide-y divide-[#f1f3f9]"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="lg:col-span-5 card-ui p-6">
+            <h3 class="text-base font-bold text-[#18203a] mb-4">ประวัติการรับชำระเงิน (Payment Log)</h3>
+            <div id="paymentHistoryList" class="space-y-3 max-h-[460px] overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <div id="paymentModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div class="card-ui w-full max-w-md p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-bold">บันทึกรับชำระเงิน (งวดชำระ)</h3>
+              <button type="button" id="closePayBtn" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="paymentForm" class="space-y-3.5">
+              <input type="hidden" id="payOrderId" />
+              <div class="bg-[#f7f8fc] p-3.5 rounded-xl text-xs space-y-1">
+                <div class="flex justify-between"><span>เลขที่บิล:</span><span id="payModalOrderNo" class="font-bold"></span></div>
+                <div class="flex justify-between"><span>ลูกค้า:</span><span id="payModalCustomer" class="font-semibold"></span></div>
+                <div class="flex justify-between"><span>ยอดค้างชำระคงเหลือ:</span><span id="payModalRemaining" class="font-bold text-rose-600"></span></div>
+              </div>
+              <div><label class="block text-xs font-semibold mb-1">จำนวนเงินรับชำระงวดนี้ (฿)</label><input id="payAmountInput" type="number" min="1" step="0.01" required class="w-full px-3 py-2 rounded-xl border border-[#dce2f0] text-sm font-bold" /></div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">ช่องทางชำระเงิน</label>
+                <select id="payMethodSelect" class="w-full px-3 py-2 rounded-xl border border-[#dce2f0] text-xs">
+                  <option value="โอนผ่านธนาคาร">โอนผ่านธนาคาร</option><option value="เงินสด">เงินสด</option><option value="เช็คธนาคาร">เช็คธนาคาร</option>
+                </select>
+              </div>
+              <div><label class="block text-xs font-semibold mb-1">หมายเหตุงวดชำระ</label><input id="payNoteInput" type="text" placeholder="เช่น งวดที่ 2 ชำระครบ" class="w-full px-3 py-2 rounded-xl border border-[#dce2f0] text-xs" /></div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" id="cancelPayBtn" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold">ยกเลิก</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-[#2140b0] text-white text-xs font-bold">บันทึกการรับชำระ</button>
+              </div>
+            </form>
+          </div>
+        </div>
+    
+      </main>
+    </div>
+  </div>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+
+    function renderPayments() {
+      document.getElementById('paymentsOrderBody').innerHTML = store.orders.slice().reverse().map(o => {
+        const rem = Math.max(0, o.grandTotal - o.paidAmount);
+        return `
+          <tr>
+            <td class="py-3 px-3"><div class="font-bold">${o.id}</div><div class="text-[11px] text-[#7a849e]">${getCustomer(o.customerId).name}</div></td>
+            <td class="py-3 px-3 text-right font-semibold">${fmtBaht(o.grandTotal)}</td>
+            <td class="py-3 px-3 text-right text-emerald-600 font-semibold">${fmtBaht(o.paidAmount)}</td>
+            <td class="py-3 px-3 text-right font-bold ${rem > 0 ? 'text-rose-600' : 'text-slate-400'}">${fmtBaht(rem)}</td>
+            <td class="py-3 px-3 text-right">${rem > 0 ? `<button type="button" data-pay="${o.id}" class="px-3 py-1.5 rounded-lg bg-[#2140b0] text-white text-[11px] font-bold">รับชำระงวด</button>` : '<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold badge-paid">ชำระครบแล้ว</span>'}</td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('paymentHistoryList').innerHTML = store.payments.slice().reverse().map(p => {
+        const o = getOrder(p.orderId);
+        return `
+          <div class="p-3.5 rounded-2xl bg-[#f7f8fc] border border-[#ebeef6] flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold">${o ? getCustomer(o.customerId).name : '-'} <span class="text-[#2140b0]">(งวดที่ ${p.installmentNo})</span></div>
+              <div class="text-[11px] text-[#7a849e]">${p.orderId} • ${p.date} • ${p.method}</div>
+              <div class="text-[11px] text-[#5b6582]">${p.note}</div>
+            </div>
+            <div class="text-sm font-extrabold text-emerald-600 shrink-0">+${fmtBaht(p.amount)}</div>
+          </div>`;
+      }).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initLayout('payments', 'รับชำระเงินและแบ่งงวด', 'บันทึกการรับชำระเป็นงวด และติดตามยอดค้างชำระคงเหลือ');
+      const hidePay = () => document.getElementById('paymentModal').classList.add('hidden');
+      document.getElementById('closePayBtn').addEventListener('click', hidePay);
+      document.getElementById('cancelPayBtn').addEventListener('click', hidePay);
+
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-pay]');
+        if (!b) return;
+        const o = getOrder(b.dataset.pay);
+        const rem = Math.max(0, o.grandTotal - o.paidAmount);
+        document.getElementById('payOrderId').value = o.id;
+        document.getElementById('payModalOrderNo').textContent = o.id;
+        document.getElementById('payModalCustomer').textContent = getCustomer(o.customerId).name;
+        document.getElementById('payModalRemaining').textContent = fmtBaht(rem);
+        document.getElementById('payAmountInput').value = rem.toFixed(2);
+        document.getElementById('payNoteInput').value = '';
+        document.getElementById('paymentModal').classList.remove('hidden');
+      });
+
+      document.getElementById('paymentForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const orderId = document.getElementById('payOrderId').value;
+        const amt = parseFloat(document.getElementById('payAmountInput').value);
+        const o = getOrder(orderId);
+        if (!o || !amt || amt <= 0) return;
+        const cnt = store.payments.filter(p => p.orderId === orderId).length;
+        o.paidAmount = Math.min(o.grandTotal, o.paidAmount + amt);
+        o.status = o.paidAmount >= o.grandTotal - 0.01 ? 'ชำระครบ' : 'ชำระบางส่วน';
+        store.payments.push({ id: 'PAY-' + String(store.payments.length + 1).padStart(3, '0'), orderId, installmentNo: cnt + 1, date: '2026-11-22', amount: amt, method: document.getElementById('payMethodSelect').value, note: document.getElementById('payNoteInput').value.trim() || 'รับชำระงวดเพิ่มเติม' });
+        if (o.status === 'ชำระครบ') {
+          store.documents.push({ id: 'DOC-' + String(store.documents.length + 1).padStart(3, '0'), number: `REC-2026-${String(store.documents.length + 1).padStart(3, '0')}`, type: 'REC', orderId, date: '2026-11-22' });
+          showToast('รับชำระครบแล้ว และออกใบเสร็จรับเงินอัตโนมัติ');
+        } else {
+          showToast(`บันทึกรับชำระงวดที่ ${cnt + 1} จำนวน ${fmtBaht(amt)} แล้ว`);
+        }
+        saveStore(store);
+        hidePay();
+        renderPayments();
+      });
+      renderPayments();
+    });
+    
+  </script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ข้อมูลลูกค้า — Charoensup Sales &amp; Stock</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="min-h-screen">
+  <div class="flex min-h-screen">
+    <div id="sidebarMount"></div>
+    <div class="flex-1 flex flex-col min-w-0">
+      <div id="headerMount"></div>
+      <main class="flex-1 p-5 lg:p-8 max-w-[1440px] w-full mx-auto">
+        
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center bg-white border border-[#dce2f0] rounded-xl px-3.5 py-2 w-72">
+              <i data-lucide="search" class="w-4 h-4 text-[#7a849e] mr-2"></i>
+              <input id="customerSearchInput" type="text" placeholder="ค้นหาชื่อลูกค้า เบอร์โทร เลขผู้เสียภาษี..." class="w-full text-xs bg-transparent focus:outline-none" />
+            </div>
+            <button type="button" id="openCustBtn" class="px-4 py-2 rounded-xl bg-[#2140b0] text-white text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> เพิ่มลูกค้าใหม่
+            </button>
+          </div>
+          <div id="customersGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+
+        <div id="customerModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div class="card-ui w-full max-w-md p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-bold">เพิ่มข้อมูลลูกค้าใหม่</h3>
+              <button type="button" id="closeCustBtn" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="customerForm" class="space-y-3.5">
+              <div><label class="block text-xs font-semibold mb-1">ชื่อร้านค้า / บริษัท</label><input id="custName" type="text" required class="w-full px-3 py-2 rounded-xl border border-[#dce2f0] text-xs" /></div>
+              <div><label class="block text-xs font-semibold mb-1">ที่อยู่สำหรับออกเอกสาร</label><textarea id="custAddress" rows="2" required class="w-full px-3 py-2 rounded-xl border border-[#dce2f0] text-xs"></textarea></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-semibold mb-1">เลขประจำตัวผู้เสียภาษี</label><input id="custTaxId" type="text" required class="w-full px-3 py-2 rounded-xl border border-[#dce2f0] text-xs" /></div>
+                <div><label class="block text-xs font-semibold mb-1">เบอร์โทรศัพท์</label><input id="custPhone" type="text" required class="w-full px-3 py-2 rounded-xl border border-[#dce2f0] text-xs" /></div>
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" id="cancelCustBtn" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold">ยกเลิก</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-[#2140b0] text-white text-xs font-bold">บันทึกลูกค้า</button>
+              </div>
+            </form>
+          </div>
+        </div>
+    
+      </main>
+    </div>
+  </div>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+
+    function renderCustomers() {
+      const q = document.getElementById('customerSearchInput').value.trim().toLowerCase();
+      const list = store.customers.filter(c => !q || c.name.toLowerCase().includes(q) || c.taxId.includes(q) || c.phone.includes(q));
+      document.getElementById('customersGrid').innerHTML = list.map(c => {
+        const orders = store.orders.filter(o => o.customerId === c.id);
+        const spent = orders.reduce((s, o) => s + o.grandTotal, 0);
+        return `
+          <div class="card-ui p-5 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#eef2ff] text-[#2140b0] font-bold flex items-center justify-center text-sm">${c.name.slice(0, 2)}</div>
+                <div><div class="font-bold text-sm">${c.name}</div><div class="text-[11px] text-[#7a849e]">เลขผู้เสียภาษี: ${c.taxId}</div></div>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#f4f6fc] text-[#2140b0]">${orders.length} บิล</span>
+            </div>
+            <div class="text-xs text-[#5b6582]">${c.address}</div>
+            <div class="flex items-center justify-between pt-2 border-t border-[#ebeef6] text-xs">
+              <span class="text-[#7a849e]">โทร: ${c.phone}</span>
+              <span class="font-bold">ยอดซื้อสะสม ${fmtShortBaht(spent)}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initLayout('customers', 'ฐานข้อมูลลูกค้า', 'จัดเก็บชื่อ ที่อยู่ เลขประจำตัวผู้เสียภาษี และดูประวัติการสั่งซื้อ');
+      document.getElementById('customerSearchInput').addEventListener('input', renderCustomers);
+      const modal = document.getElementById('customerModal');
+      document.getElementById('openCustBtn').addEventListener('click', () => { document.getElementById('customerForm').reset(); modal.classList.remove('hidden'); });
+      document.getElementById('closeCustBtn').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('cancelCustBtn').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('customerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        store.customers.push({ id: 'C' + String(store.customers.length + 1).padStart(3, '0'), name: document.getElementById('custName').value.trim(), address: document.getElementById('custAddress').value.trim(), taxId: document.getElementById('custTaxId').value.trim(), phone: document.getElementById('custPhone').value.trim() });
+        saveStore(store);
+        modal.classList.add('hidden');
+        showToast('เพิ่มข้อมูลลูกค้าใหม่เรียบร้อยแล้ว');
+        renderCustomers();
+      });
+      renderCustomers();
+    });
+    
+  </script>
+</body>
+</html>

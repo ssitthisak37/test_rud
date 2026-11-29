@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ประวัติย้อนหลัง — Charoensup Sales &amp; Stock</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="min-h-screen">
+  <div class="flex min-h-screen">
+    <div id="sidebarMount"></div>
+    <div class="flex-1 flex flex-col min-w-0">
+      <div id="headerMount"></div>
+      <main class="flex-1 p-5 lg:p-8 max-w-[1440px] w-full mx-auto">
+        
+        <div class="card-ui p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-[#18203a]">ค้นหาประวัติย้อนหลังทั้งหมด (History &amp; Audit)</h2>
+              <p class="text-xs text-[#7a849e]">รวมประวัติการขาย การรับชำระเงิน และความเคลื่อนไหวสต็อก</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="historyKeyword" type="text" placeholder="ค้นหาคำสำคัญ..." class="text-xs bg-[#f7f8fc] border border-[#dce2f0] rounded-xl px-3 py-2" />
+              <select id="historyTypeFilter" class="text-xs bg-[#f7f8fc] border border-[#dce2f0] rounded-xl px-3 py-2 text-[#4f5976]">
+                <option value="all">ทุกประเภท</option><option value="sale">รายการขาย</option><option value="payment">รับชำระเงิน</option><option value="stock">สต็อกเข้า-ออก</option>
+              </select>
+            </div>
+          </div>
+          <div id="historyTimeline" class="space-y-3"></div>
+        </div>
+    
+      </main>
+    </div>
+  </div>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+
+    function renderHistory() {
+      const kw = document.getElementById('historyKeyword').value.trim().toLowerCase();
+      const tf = document.getElementById('historyTypeFilter').value;
+      const items = [
+        ...store.orders.map(o => ({ type: 'sale', date: o.date, title: `บันทึกรายการขาย ${o.id} — ${getCustomer(o.customerId).name}`, detail: `ยอดสุทธิ ${fmtBaht(o.grandTotal)} (${VAT_TYPE_LABELS[o.vatType]}) • สถานะ: ${o.status}`, badge: 'การขาย', cls: 'badge-info' })),
+        ...store.payments.map(p => ({ type: 'payment', date: p.date, title: `รับชำระเงินงวดที่ ${p.installmentNo} (${p.orderId})`, detail: `จำนวน ${fmtBaht(p.amount)} ช่องทาง ${p.method} • ${p.note}`, badge: 'รับชำระ', cls: 'badge-paid' })),
+        ...store.stockMovements.map(m => ({ type: 'stock', date: m.date, title: `${m.type === 'IN' ? 'รับสินค้าเข้า' : 'ตัดสต็อกออก'}: ${m.productName}`, detail: `จำนวน ${m.qty} แพ็ค • ${m.ref}`, badge: 'สต็อก', cls: 'badge-partial' }))
+      ].filter(x => (tf === 'all' || x.type === tf) && (!kw || x.title.toLowerCase().includes(kw) || x.detail.toLowerCase().includes(kw))).sort((a, b) => b.date.localeCompare(a.date));
+
+      document.getElementById('historyTimeline').innerHTML = items.map(i => `
+        <div class="p-4 rounded-2xl bg-[#f7f8fc] border border-[#ebeef6] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 mb-1"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${i.cls}">${i.badge}</span><span class="text-xs font-bold">${i.title}</span></div>
+            <div class="text-xs text-[#5b6582]">${i.detail}</div>
+          </div>
+          <div class="text-[11px] font-medium text-[#7a849e]">${i.date}</div>
+        </div>`).join('') || '<div class="text-center text-xs text-[#7a849e] py-8">ไม่พบประวัติที่ค้นหา</div>';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initLayout('history', 'ประวัติย้อนหลัง', 'ค้นหาและตรวจสอบรายการขาย เอกสาร การรับชำระ และสต็อกย้อนหลัง');
+      document.getElementById('historyKeyword').addEventListener('input', renderHistory);
+      document.getElementById('historyTypeFilter').addEventListener('change', renderHistory);
+      renderHistory();
+    });
+    
+  </script>
+</body>
+</html>

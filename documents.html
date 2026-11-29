@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เอกสารการขาย — Charoensup Sales &amp; Stock</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="min-h-screen">
+  <div class="flex min-h-screen">
+    <div id="sidebarMount"></div>
+    <div class="flex-1 flex flex-col min-w-0">
+      <div id="headerMount"></div>
+      <main class="flex-1 p-5 lg:p-8 max-w-[1440px] w-full mx-auto">
+        
+        <div class="card-ui p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-base font-bold text-[#18203a]">ศูนย์จัดการเอกสารการขาย (Document Management)</h2>
+              <p class="text-xs text-[#7a849e]">ใบเสนอราคา (QT) → ใบแจ้งหนี้ (INV) / ใบส่งสินค้า (DN) → ใบเสร็จรับเงิน (REC) พร้อมพิมพ์ PDF</p>
+            </div>
+            <select id="docTypeFilter" class="text-xs bg-[#f7f8fc] border border-[#dce2f0] rounded-xl px-3 py-2 text-[#4f5976]">
+              <option value="all">ทุกประเภทเอกสาร</option>
+              <option value="QT">ใบเสนอราคา (QT)</option>
+              <option value="INV">ใบแจ้งหนี้ (INV)</option>
+              <option value="DN">ใบส่งสินค้า (DN)</option>
+              <option value="REC">ใบเสร็จรับเงิน (REC)</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="table-header-soft text-xs font-semibold">
+                  <th class="py-3 px-4 rounded-l-xl">เลขที่เอกสาร</th>
+                  <th class="py-3 px-3">ประเภท</th>
+                  <th class="py-3 px-3">อ้างอิงบิลขาย / ลูกค้า</th>
+                  <th class="py-3 px-3">วันที่ออก</th>
+                  <th class="py-3 px-3 text-right">ยอดสุทธิ</th>
+                  <th class="py-3 px-4 rounded-r-xl text-right">ดูตัวอย่าง / PDF</th>
+                </tr>
+              </thead>
+              <tbody id="documentsTableBody" class="text-sm divide-y divide-[#f1f3f9]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="docPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
+          <div class="card-ui w-full max-w-2xl p-6 my-8">
+            <div class="flex items-center justify-between mb-4 no-print">
+              <h3 class="text-base font-bold text-[#18203a]">ตัวอย่างเอกสารทางการค้า (PDF Preview)</h3>
+              <div class="flex items-center gap-2">
+                <button type="button" id="convertDocBtn" class="px-3 py-1.5 rounded-xl bg-[#eef2ff] text-[#2140b0] text-xs font-bold"></button>
+                <button type="button" id="printDocBtn" class="px-3.5 py-1.5 rounded-xl bg-[#2140b0] text-white text-xs font-bold">พิมพ์ / บันทึก PDF</button>
+                <button type="button" id="closeDocBtn" class="p-1.5 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+              </div>
+            </div>
+            <div id="docPrintArea" class="border border-[#dce2f0] rounded-xl p-6 bg-white text-[#18203a] text-xs space-y-4"></div>
+          </div>
+        </div>
+    
+      </main>
+    </div>
+  </div>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+
+    let activeDocId = null;
+
+    function renderDocs() {
+      const f = document.getElementById('docTypeFilter').value;
+      const list = store.documents.filter(d => f === 'all' || d.type === f).slice().reverse();
+      document.getElementById('documentsTableBody').innerHTML = list.map(d => {
+        const o = getOrder(d.orderId);
+        const c = o ? getCustomer(o.customerId) : { name: '-' };
+        const info = DOC_TYPE_LABELS[d.type] || { name: d.type, badge: 'badge-info' };
+        return `
+          <tr class="hover:bg-[#f9fafe]">
+            <td class="py-3.5 px-4 font-bold text-[#2140b0]">${d.number}</td>
+            <td class="py-3.5 px-3"><span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${info.badge}">${info.name}</span></td>
+            <td class="py-3.5 px-3"><div class="font-semibold text-xs">${c.name}</div><div class="text-[11px] text-[#7a849e]">อ้างอิง: ${d.orderId}</div></td>
+            <td class="py-3.5 px-3 text-xs text-[#5b6582]">${d.date}</td>
+            <td class="py-3.5 px-3 text-right font-bold">${o ? fmtBaht(o.grandTotal) : '-'}</td>
+            <td class="py-3.5 px-4 text-right"><button type="button" data-preview="${d.id}" class="px-3 py-1.5 rounded-lg bg-[#eef2ff] hover:bg-[#2140b0] hover:text-white text-[#2140b0] text-xs font-bold">ดูตัวอย่าง / PDF</button></td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openPreview(docId) {
+      const doc = store.documents.find(d => d.id === docId);
+      if (!doc) return;
+      activeDocId = docId;
+      const o = getOrder(doc.orderId);
+      const c = o ? getCustomer(o.customerId) : getCustomer('');
+      const info = DOC_TYPE_LABELS[doc.type];
+      const nextMap = { QT: { type: 'INV', label: '→ ออกใบแจ้งหนี้ (INV)' }, INV: { type: 'DN', label: '→ ออกใบส่งสินค้า (DN)' }, DN: { type: 'REC', label: '→ ออกใบเสร็จรับเงิน (REC)' } };
+      const btn = document.getElementById('convertDocBtn');
+      if (nextMap[doc.type]) { btn.classList.remove('hidden'); btn.textContent = nextMap[doc.type].label; btn.dataset.next = nextMap[doc.type].type; }
+      else btn.classList.add('hidden');
+
+      document.getElementById('docPrintArea').innerHTML = `
+        <div class="flex justify-between items-start border-b-2 border-[#2140b0] pb-4">
+          <div>
+            <div class="text-base font-extrabold text-[#2140b0]">บริษัท เจริญทรัพย์มั่งคั่ง จำกัด</div>
+            <div class="text-[11px] text-[#5b6582]">จังหวัดภูเก็ต • จำหน่ายเครื่องเขียนขายส่ง (หน่วย: แพ็ค)</div>
+          </div>
+          <div class="text-right">
+            <div class="text-lg font-extrabold">${info.name}</div>
+            <div class="text-xs font-bold text-[#2140b0]">เลขที่: ${doc.number}</div>
+            <div class="text-[11px] text-[#7a849e]">วันที่ออก: ${doc.date}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4 bg-[#f7f8fc] p-3.5 rounded-xl">
+          <div><div class="font-bold mb-1">ข้อมูลลูกค้า</div><div class="font-bold">${c.name}</div><div>${c.address}</div><div>เลขผู้เสียภาษี: ${c.taxId}</div></div>
+          <div class="text-right"><div>อ้างอิงบิล: <strong>${o.id}</strong></div><div>เงื่อนไขภาษี: <strong>${VAT_TYPE_LABELS[o.vatType]}</strong></div><div>สถานะ: <strong>${o.status}</strong></div></div>
+        </div>
+        <table class="w-full text-left border-collapse">
+          <thead><tr class="bg-[#eef1f9]"><th class="py-2 px-3">#</th><th class="py-2 px-3">รายการสินค้า</th><th class="py-2 px-3 text-right">จำนวน</th><th class="py-2 px-3 text-right">ราคา/แพ็ค</th><th class="py-2 px-3 text-right">รวม</th></tr></thead>
+          <tbody class="divide-y divide-[#ebeef6]">${o.items.map((it, i) => `<tr><td class="py-2 px-3">${i + 1}</td><td class="py-2 px-3">${it.name}</td><td class="py-2 px-3 text-right">${it.qty} แพ็ค</td><td class="py-2 px-3 text-right">${fmtBaht(it.price)}</td><td class="py-2 px-3 text-right font-semibold">${fmtBaht(it.qty * it.price)}</td></tr>`).join('')}</tbody>
+        </table>
+        <div class="flex justify-end"><div class="w-64 space-y-1.5 pt-2">
+          <div class="flex justify-between"><span>ยอดรวมก่อนภาษี:</span><span>${fmtBaht(o.subtotal)}</span></div>
+          <div class="flex justify-between"><span>VAT (${VAT_TYPE_LABELS[o.vatType]}):</span><span>${fmtBaht(o.vat)}</span></div>
+          <div class="flex justify-between text-sm font-extrabold text-[#2140b0] border-t pt-1.5"><span>ยอดสุทธิทั้งสิ้น:</span><span>${fmtBaht(o.grandTotal)}</span></div>
+        </div></div>`;
+      document.getElementById('docPreviewModal').classList.remove('hidden');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initLayout('documents', 'เอกสารการขาย (PDF)', 'ใบเสนอราคา (QT) → ใบแจ้งหนี้ (INV) / ใบส่งสินค้า (DN) → ใบเสร็จรับเงิน (REC)');
+      document.getElementById('docTypeFilter').addEventListener('change', renderDocs);
+      document.getElementById('printDocBtn').addEventListener('click', () => window.print());
+      document.getElementById('closeDocBtn').addEventListener('click', () => document.getElementById('docPreviewModal').classList.add('hidden'));
+      document.getElementById('convertDocBtn').addEventListener('click', (e) => {
+        const curr = store.documents.find(d => d.id === activeDocId);
+        const next = e.target.dataset.next;
+        if (!curr || !next) return;
+        const newId = 'DOC-' + String(store.documents.length + 1).padStart(3, '0');
+        store.documents.push({ id: newId, number: `${next}-2026-${String(store.documents.length + 1).padStart(3, '0')}`, type: next, orderId: curr.orderId, date: '2026-11-22' });
+        saveStore(store);
+        showToast(`ออกเอกสาร ${next} เรียบร้อยแล้ว`);
+        renderDocs();
+        openPreview(newId);
+      });
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-preview]');
+        if (b) openPreview(b.dataset.preview);
+      });
+      renderDocs();
+      const qDoc = new URLSearchParams(location.search).get('doc');
+      if (qDoc) openPreview(qDoc);
+    });
+    
+  </script>
+</body>
+</html>

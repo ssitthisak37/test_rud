@@ -1,0 +1,159 @@
+/* =========================================================
+   Charoensup Sales & Stock — BDPay-Inspired UI Theme
+   แก้ไขสีสันหลักของทั้งเว็บได้จากตัวแปรด้านล่างนี้
+   ========================================================= */
+:root {
+  --bg-canvas: #eef1f9;
+  --bg-main: #f7f8fc;
+  --card-bg: #ffffff;
+  --primary: #2140b0;
+  --primary-hover: #1a3390;
+  --pink: #f382df;
+  --purple: #7b5cfa;
+  --cyan: #38bdf8;
+  --border-soft: #ebeef6;
+  --text-main: #18203a;
+  --text-muted: #7a849e;
+}
+
+body {
+  font-family: 'Inter', 'Noto Sans Thai', 'Leelawadee UI', 'Thonburi', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  margin: 0;
+  overflow-x: hidden;
+}
+
+.card-ui {
+  background: var(--card-bg);
+  border: 1px solid var(--border-soft);
+  border-radius: 18px;
+  box-shadow: 0 4px 18px rgba(33, 64, 176, 0.035);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #5b6582;
+  transition: all 0.18s ease;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+}
+
+.nav-item:hover {
+  background: #f1f4fc;
+  color: var(--primary);
+}
+
+.nav-item.active {
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(33, 64, 176, 0.25);
+}
+
+.wallet-card {
+  background: linear-gradient(135deg, #2b50d8 0%, #1d3aa8 52%, #152b85 100%);
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  color: #ffffff;
+}
+
+.wallet-card::before {
+  content: "";
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  top: -60px;
+  right: -35px;
+  pointer-events: none;
+}
+
+.wallet-card::after {
+  content: "";
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: rgba(243, 130, 223, 0.16);
+  bottom: -65px;
+  left: 35%;
+  pointer-events: none;
+}
+
+.badge-paid { background: #dcfce7; color: #16a34a; }
+.badge-partial { background: #fef3c7; color: #d97706; }
+.badge-unpaid { background: #fee2e2; color: #dc2626; }
+.badge-info { background: #e0e7ff; color: #2140b0; }
+
+.period-btn {
+  padding: 6px 14px;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6b7490;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+.period-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(33, 64, 176, 0.24);
+}
+
+.quick-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  text-decoration: none;
+  padding: 4px;
+}
+.quick-tile:hover { transform: translateY(-2px); }
+
+.quick-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.table-header-soft {
+  background: #eef1f9;
+  color: #4f5976;
+}
+
+.toast-enter { animation: slideUp 0.25s ease forwards; }
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media print {
+  body * { visibility: hidden; }
+  #docPrintArea, #docPrintArea * { visibility: visible; }
+  #docPrintArea {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    padding: 24px;
+    z-index: 9999;
+  }
+  .no-print { display: none !important; }
+}

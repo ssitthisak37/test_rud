@@ -1,0 +1,48 @@
+# Operating System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# Editor & IDE files
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*~
+*.bak
+
+# VS Code settings
+# Note: .vscode/settings.json and .vscode/extensions.json are part of this project (see README.md).
+# Uncomment the lines below if you want to ignore local VS Code settings instead:
+# .vscode/*
+# !.vscode/extensions.json
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Dependencies & Package Manager Logs (if Node/build tools are added later)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build, Cache & Temporary Outputs
+dist/
+build/
+.cache/
+.vite/
+.parcel-cache/
+coverage/
+*.tmp
+*.temp
+*.log

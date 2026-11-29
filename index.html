@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แดชบอร์ด — Charoensup Sales &amp; Stock</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="min-h-screen">
+  <div class="flex min-h-screen">
+    <div id="sidebarMount"></div>
+    <div class="flex-1 flex flex-col min-w-0">
+      <div id="headerMount"></div>
+      <main class="flex-1 p-5 lg:p-8 max-w-[1440px] w-full mx-auto">
+        
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <div class="xl:col-span-8 space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="card-ui p-5">
+                <div class="flex items-center justify-between text-xs font-medium text-[#7a849e] mb-2">
+                  <span>ยอดขายรวมทั้งหมด</span><i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                </div>
+                <div id="kpiTotalSales" class="text-2xl font-extrabold text-[#18203a]">฿0.00</div>
+                <div class="mt-2 flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                  <span>↑ 12.4%</span><span class="text-[#7a849e] font-normal">เทียบเดือนก่อน</span>
+                </div>
+              </div>
+              <div class="card-ui p-5">
+                <div class="flex items-center justify-between text-xs font-medium text-[#7a849e] mb-2">
+                  <span>ยอดรับชำระแล้ว</span><i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                </div>
+                <div id="kpiTotalPaid" class="text-2xl font-extrabold text-[#18203a]">฿0.00</div>
+                <div class="mt-2 flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                  <span>↑ 8.2%</span><span class="text-[#7a849e] font-normal">รับเงินครบ/แบ่งงวด</span>
+                </div>
+              </div>
+              <div class="card-ui p-5">
+                <div class="flex items-center justify-between text-xs font-medium text-[#7a849e] mb-2">
+                  <span>ยอดค้างชำระคงเหลือ</span><i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                </div>
+                <div id="kpiTotalOutstanding" class="text-2xl font-extrabold text-[#18203a]">฿0.00</div>
+                <div class="mt-2 flex items-center gap-1 text-xs font-semibold text-rose-500">
+                  <span id="kpiUnpaidCount">0 บิล</span><span class="text-[#7a849e] font-normal">รอติดตามชำระ</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-ui p-6">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div>
+                  <h2 class="text-base font-bold text-[#18203a]">กระแสยอดขายและการรับชำระ (Sales Flow)</h2>
+                  <p class="text-xs text-[#7a849e]">เปรียบเทียบยอดขายรวม (บาท) กับยอดรับชำระจริง</p>
+                </div>
+                <div class="flex items-center bg-[#f4f6fc] p-1 rounded-xl border border-[#ebeef6]" id="chartPeriodToggle">
+                  <button type="button" data-period="year" class="period-btn">รายปี</button>
+                  <button type="button" data-period="month" class="period-btn active">รายเดือน</button>
+                  <button type="button" data-period="week" class="period-btn">รายสัปดาห์</button>
+                </div>
+              </div>
+              <div class="relative h-64 w-full"><canvas id="salesFlowChart"></canvas></div>
+              <div class="flex items-center justify-center gap-6 mt-4 text-xs font-medium text-[#5b6582]">
+                <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#2140b0]"></span> ยอดขาย (Sales)</span>
+                <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#f382df]"></span> ยอดรับชำระ (Received)</span>
+              </div>
+            </div>
+
+            <div class="card-ui p-6">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 class="text-base font-bold text-[#18203a]">รายการขายล่าสุด (Recent Sales)</h2>
+                <select id="dashStatusFilter" class="text-xs font-medium bg-[#f7f8fc] border border-[#dce2f0] rounded-xl px-3 py-1.5 text-[#4f5976]">
+                  <option value="all">ทุกสถานะ</option>
+                  <option value="ชำระครบ">ชำระครบ</option>
+                  <option value="ชำระบางส่วน">ชำระบางส่วน (งวด)</option>
+                  <option value="ค้างชำระ">ค้างชำระ</option>
+                </select>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="table-header-soft text-xs font-semibold">
+                      <th class="py-3 px-4 rounded-l-xl">ลูกค้า / เลขที่บิล</th>
+                      <th class="py-3 px-3">วันที่</th>
+                      <th class="py-3 px-3">ยอดสุทธิ (VAT)</th>
+                      <th class="py-3 px-3">สถานะ</th>
+                      <th class="py-3 px-4 rounded-r-xl text-right">เอกสาร</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentSalesBody" class="text-sm divide-y divide-[#f1f3f9]"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="xl:col-span-4 space-y-6">
+            <div class="card-ui p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-[#18203a]">สรุปคลังสินค้า (Stock Overview)</h3>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#eef2ff] text-[#2140b0]">หน่วย: แพ็ค</span>
+              </div>
+              <div class="wallet-card p-5 mb-4 shadow-lg">
+                <div class="flex items-center justify-between mb-5 relative z-10">
+                  <div>
+                    <div class="text-[11px] text-blue-100 opacity-90">บริษัท เจริญทรัพย์มั่งคั่ง</div>
+                    <div class="text-xs font-semibold text-white">ภูเก็ต • คลังหลัก</div>
+                  </div>
+                  <div class="text-xs font-bold tracking-wider bg-white/15 px-2.5 py-1 rounded-lg">VAT 7%</div>
+                </div>
+                <div class="relative z-10">
+                  <div class="text-[11px] text-blue-100 mb-0.5">สต็อกคงเหลือรวม</div>
+                  <div class="flex items-baseline justify-between">
+                    <div id="walletTotalPacks" class="text-2xl font-extrabold">0 แพ็ค</div>
+                    <div id="walletTotalSkus" class="text-xs font-semibold text-blue-100">0 รายการ</div>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-[#f7f8fc] border border-[#ebeef6] rounded-2xl p-4">
+                <div class="flex items-center justify-between text-xs font-semibold text-[#4f5976] mb-1.5">
+                  <span>อัตราการเก็บเงิน (Collection Rate)</span>
+                  <span id="collectionRatePct" class="text-[#2140b0] font-bold">0%</span>
+                </div>
+                <div class="text-sm font-bold text-[#18203a] mb-2.5">
+                  <span id="collectionPaidShort">฿0</span>
+                  <span class="text-xs font-normal text-[#7a849e]"> จากยอดขาย <span id="collectionTotalShort">฿0</span></span>
+                </div>
+                <div class="w-full h-2.5 bg-[#dfe5f4] rounded-full overflow-hidden">
+                  <div id="collectionBar" class="h-full bg-[#2140b0] rounded-full" style="width: 75%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-ui p-5">
+              <div class="grid grid-cols-4 gap-2 text-center">
+                <a href="sales.html" class="quick-tile">
+                  <div class="quick-icon bg-[#eef2ff] text-[#2140b0]"><i data-lucide="shopping-cart" class="w-5 h-5"></i></div>
+                  <span class="text-[11px] font-semibold text-[#4f5976]">ขายสินค้า</span>
+                </a>
+                <a href="products.html?action=stockin" class="quick-tile">
+                  <div class="quick-icon bg-[#dcfce7] text-[#16a34a]"><i data-lucide="package-plus" class="w-5 h-5"></i></div>
+                  <span class="text-[11px] font-semibold text-[#4f5976]">รับสต็อกเข้า</span>
+                </a>
+                <a href="documents.html" class="quick-tile">
+                  <div class="quick-icon bg-[#fef3c7] text-[#d97706]"><i data-lucide="file-check" class="w-5 h-5"></i></div>
+                  <span class="text-[11px] font-semibold text-[#4f5976]">ออกเอกสาร</span>
+                </a>
+                <a href="payments.html" class="quick-tile">
+                  <div class="quick-icon bg-[#fce7f3] text-[#db2777]"><i data-lucide="wallet" class="w-5 h-5"></i></div>
+                  <span class="text-[11px] font-semibold text-[#4f5976]">รับชำระงวด</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="card-ui p-5">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-bold text-[#18203a]">สถิติยอดขายตามหมวดหมู่</h3>
+                <i data-lucide="more-horizontal" class="w-4 h-4 text-[#7a849e]"></i>
+              </div>
+              <div class="text-xs text-[#7a849e]">มูลค่าสินค้าคงคลังรวม</div>
+              <div id="statInventoryValue" class="text-2xl font-extrabold text-[#18203a] mb-3">฿0.00</div>
+              <div id="categorySegmentedBar" class="w-full h-3.5 rounded-full overflow-hidden flex gap-0.5 mb-4 bg-[#eef1f9]"></div>
+              <div id="categoryBreakdownList" class="space-y-2.5 text-xs"></div>
+            </div>
+          </div>
+        </div>
+    
+      </main>
+    </div>
+  </div>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+
+    let chartPeriod = 'month';
+    let flowChart = null;
+
+    function renderDashboard() {
+      const totalSales = store.orders.reduce((s, o) => s + o.grandTotal, 0);
+      const totalPaid = store.orders.reduce((s, o) => s + o.paidAmount, 0);
+      const totalOut = Math.max(0, totalSales - totalPaid);
+      const unpaidCount = store.orders.filter(o => o.status !== 'ชำระครบ').length;
+
+      document.getElementById('kpiTotalSales').textContent = fmtBaht(totalSales);
+      document.getElementById('kpiTotalPaid').textContent = fmtBaht(totalPaid);
+      document.getElementById('kpiTotalOutstanding').textContent = fmtBaht(totalOut);
+      document.getElementById('kpiUnpaidCount').textContent = `${unpaidCount} บิล`;
+
+      const totalPacks = store.products.reduce((s, p) => s + p.stock, 0);
+      document.getElementById('walletTotalPacks').textContent = `${totalPacks.toLocaleString('th-TH')} แพ็ค`;
+      document.getElementById('walletTotalSkus').textContent = `${store.products.length} รายการสินค้า`;
+
+      const pct = totalSales > 0 ? Math.min(100, Math.round((totalPaid / totalSales) * 100)) : 0;
+      document.getElementById('collectionRatePct').textContent = `${pct}%`;
+      document.getElementById('collectionPaidShort').textContent = fmtShortBaht(totalPaid);
+      document.getElementById('collectionTotalShort').textContent = fmtShortBaht(totalSales);
+      document.getElementById('collectionBar').style.width = `${pct}%`;
+
+      const fVal = document.getElementById('dashStatusFilter').value;
+      const filtered = store.orders.filter(o => fVal === 'all' || o.status === fVal).slice().reverse();
+      document.getElementById('recentSalesBody').innerHTML = filtered.slice(0, 6).map(o => {
+        const cust = getCustomer(o.customerId);
+        const badgeCls = o.status === 'ชำระครบ' ? 'badge-paid' : o.status === 'ชำระบางส่วน' ? 'badge-partial' : 'badge-unpaid';
+        const iconBg = o.status === 'ชำระครบ' ? 'bg-[#dcfce7] text-[#16a34a]' : o.status === 'ชำระบางส่วน' ? 'bg-[#fef3c7] text-[#d97706]' : 'bg-[#eef2ff] text-[#2140b0]';
+        const relDoc = store.documents.find(d => d.orderId === o.id);
+        return `
+          <tr class="hover:bg-[#f9fafe]">
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl ${iconBg} flex items-center justify-center font-bold text-xs shrink-0">${o.id.slice(-3)}</div>
+                <div>
+                  <div class="font-bold text-[#18203a] text-xs sm:text-sm">${cust.name}</div>
+                  <div class="text-[11px] text-[#7a849e]">${o.id} • ${VAT_TYPE_LABELS[o.vatType]}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-3 text-xs text-[#5b6582] whitespace-nowrap">${o.date}</td>
+            <td class="py-3.5 px-3 font-bold text-[#18203a] text-xs sm:text-sm whitespace-nowrap">${fmtBaht(o.grandTotal)}</td>
+            <td class="py-3.5 px-3"><span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${badgeCls}">${o.status}</span></td>
+            <td class="py-3.5 px-4 text-right">
+              ${relDoc ? `<a href="documents.html?doc=${relDoc.id}" class="text-xs font-semibold text-[#2140b0] hover:underline">ดูเอกสาร</a>` : '-'}
+            </td>
+          </tr>`;
+      }).join('');
+
+      const catTotals = {};
+      store.products.forEach(p => { catTotals[p.category] = (catTotals[p.category] || 0) + p.price * p.stock; });
+      const totalInv = Object.values(catTotals).reduce((a, b) => a + b, 0);
+      document.getElementById('statInventoryValue').textContent = fmtBaht(totalInv);
+      const colors = ['#2140b0', '#7b5cfa', '#38bdf8', '#f382df'];
+      const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      document.getElementById('categorySegmentedBar').innerHTML = entries.map(([cat, val], i) =>
+        `<div style="width:${totalInv > 0 ? Math.max(4, (val / totalInv) * 100) : 25}%; background:${colors[i % colors.length]};" title="${cat}"></div>`
+      ).join('');
+      document.getElementById('categoryBreakdownList').innerHTML = entries.map(([cat, val], i) => `
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-2 text-[#4f5976]">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${colors[i % colors.length]};"></span><span>${cat}</span>
+          </span>
+          <span class="font-bold text-[#18203a]">${fmtBaht(val)}</span>
+        </div>`).join('');
+
+      renderChart(totalSales, totalPaid);
+    }
+
+    function renderChart(curSales, curPaid) {
+      const dataMap = {
+        month: { labels: ['มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.'], sales: [28500, 34200, 29800, 41500, 36900, Math.round(curSales)], paid: [26000, 31900, 29800, 38400, 34100, Math.round(curPaid)] },
+        year: { labels: ['2566', '2567', '2568', '2569 (YTD)'], sales: [310000, 385000, 442000, 418000 + Math.round(curSales)], paid: [298000, 371000, 428000, 396000 + Math.round(curPaid)] },
+        week: { labels: ['สัปดาห์ 1', 'สัปดาห์ 2', 'สัปดาห์ 3', 'สัปดาห์ 4'], sales: [9400, 12100, 11800, Math.round(curSales * 0.45)], paid: [9400, 10500, 9200, Math.round(curPaid * 0.5)] }
+      };
+      const d = dataMap[chartPeriod];
+      if (flowChart) flowChart.destroy();
+      flowChart = new Chart(document.getElementById('salesFlowChart'), {
+        type: 'bar',
+        data: {
+          labels: d.labels,
+          datasets: [
+            { label: 'ยอดขาย (บาท)', data: d.sales, backgroundColor: '#2140b0', borderRadius: 6, barPercentage: 0.68, categoryPercentage: 0.58 },
+            { label: 'ยอดรับชำระ (บาท)', data: d.paid, backgroundColor: '#f382df', borderRadius: 6, barPercentage: 0.68, categoryPercentage: 0.58 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, border: { display: false } },
+            y: { grid: { color: '#f1f3f9' }, border: { display: false }, ticks: { callback: v => '฿' + (v >= 1000 ? (v / 1000) + 'k' : v) } }
+          }
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initLayout('dashboard', 'แดชบอร์ด', 'ภาพรวมยอดขาย สต็อกแพ็ค และยอดค้างชำระ — บริษัท เจริญทรัพย์มั่งคั่ง จ.ภูเก็ต');
+      document.getElementById('dashStatusFilter').addEventListener('change', renderDashboard);
+      document.querySelectorAll('#chartPeriodToggle .period-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#chartPeriodToggle .period-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          chartPeriod = btn.dataset.period;
+          renderDashboard();
+        });
+      });
+      renderDashboard();
+    });
+    
+  </script>
+</body>
+</html>

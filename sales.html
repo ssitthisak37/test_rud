@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>บันทึกการขาย & VAT — Charoensup Sales &amp; Stock</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="min-h-screen">
+  <div class="flex min-h-screen">
+    <div id="sidebarMount"></div>
+    <div class="flex-1 flex flex-col min-w-0">
+      <div id="headerMount"></div>
+      <main class="flex-1 p-5 lg:p-8 max-w-[1440px] w-full mx-auto">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 card-ui p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-[#18203a]">บันทึกรายการขายใหม่ (Sales Order)</h2>
+                <p class="text-xs text-[#7a849e]">ตัดสต็อกหน่วย "แพ็ค" อัตโนมัติ พร้อมคำนวณ VAT 7%</p>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-[#eef2ff] text-[#2140b0]">Auto Stock-Out</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="block text-xs font-semibold text-[#4f5976] mb-1.5">เลือกลูกค้า</label><select id="saleCustomerSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dce2f0] text-sm"></select></div>
+              <div>
+                <label class="block text-xs font-semibold text-[#4f5976] mb-1.5">รูปแบบการคิดภาษี (VAT 7%)</label>
+                <select id="saleVatType" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dce2f0] text-sm">
+                  <option value="exclusive">VAT แยกนอก 7% (Exclusive)</option>
+                  <option value="inclusive">VAT รวมใน 7% (Inclusive)</option>
+                  <option value="none">ไม่คิด VAT (Exempt / None)</option>
+                </select>
+              </div>
+            </div>
+            <div class="bg-[#f7f8fc] border border-[#ebeef6] rounded-2xl p-4">
+              <div class="text-xs font-bold text-[#4f5976] mb-2.5">เพิ่มรายการสินค้า (หน่วย: แพ็ค)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <select id="saleProductSelect" class="sm:col-span-7 px-3 py-2 rounded-xl border border-[#dce2f0] bg-white text-xs"></select>
+                <input id="saleQtyInput" type="number" min="1" value="5" class="sm:col-span-3 px-3 py-2 rounded-xl border border-[#dce2f0] bg-white text-xs" />
+                <button type="button" id="addToCartBtn" class="sm:col-span-2 py-2 rounded-xl bg-[#2140b0] hover:bg-[#1a3390] text-white text-xs font-bold">+ เพิ่ม</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="table-header-soft text-xs font-semibold">
+                    <th class="py-2.5 px-3 rounded-l-xl">สินค้า</th>
+                    <th class="py-2.5 px-2 text-right">ราคา/แพ็ค</th>
+                    <th class="py-2.5 px-2 text-center">จำนวน</th>
+                    <th class="py-2.5 px-3 text-right">รวม</th>
+                    <th class="py-2.5 px-2 rounded-r-xl"></th>
+                  </tr>
+                </thead>
+                <tbody id="saleCartBody" class="text-xs divide-y divide-[#f1f3f9]"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 card-ui p-6 space-y-4 self-start">
+            <h3 class="text-base font-bold text-[#18203a]">สรุปยอดขายและภาษีมูลค่าเพิ่ม</h3>
+            <div class="space-y-2.5 text-sm border-b border-[#ebeef6] pb-4">
+              <div class="flex justify-between text-[#5b6582]"><span>ยอดรวมก่อนภาษี</span><span id="calcSubtotal" class="font-semibold text-[#18203a]">฿0.00</span></div>
+              <div class="flex justify-between text-[#5b6582]"><span id="calcVatLabel">ภาษีมูลค่าเพิ่ม (VAT 7%)</span><span id="calcVat" class="font-semibold text-[#2140b0]">฿0.00</span></div>
+              <div class="flex justify-between text-base font-extrabold text-[#18203a] pt-2 border-t border-dashed border-[#dce2f0]"><span>ยอดสุทธิทั้งสิ้น</span><span id="calcGrandTotal" class="text-[#2140b0]">฿0.00</span></div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#4f5976] mb-1.5">การชำระเงินเริ่มต้น</label>
+              <select id="saleInitialPayMode" class="w-full px-3.5 py-2 rounded-xl border border-[#dce2f0] text-xs">
+                <option value="unpaid">บันทึกเป็นยอดค้างชำระ (รอแบ่งจ่าย/เครดิต)</option>
+                <option value="partial">รับมัดจำงวดที่ 1 (50%)</option>
+                <option value="full">รับชำระเต็มจำนวนทันที (100%)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#4f5976] mb-1.5">ประเภทเอกสารที่ต้องการออกทันที</label>
+              <select id="saleInitialDocType" class="w-full px-3.5 py-2 rounded-xl border border-[#dce2f0] text-xs">
+                <option value="INV">ใบแจ้งหนี้ (Invoice)</option>
+                <option value="QT">ใบเสนอราคา (Quotation)</option>
+                <option value="REC">ใบเสร็จรับเงิน (Receipt)</option>
+              </select>
+            </div>
+            <button type="button" id="confirmSaleBtn" class="w-full py-3 rounded-xl bg-[#2140b0] hover:bg-[#1a3390] text-white font-bold text-sm shadow-md">ยืนยันบันทึกการขายและตัดสต็อก</button>
+          </div>
+        </div>
+    
+      </main>
+    </div>
+  </div>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+
+    let cart = [];
+
+    function calcTotals() {
+      const raw = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const vatType = document.getElementById('saleVatType').value;
+      let subtotal = raw, vat = 0, grandTotal = raw;
+      if (vatType === 'exclusive') { vat = raw * 0.07; grandTotal = raw + vat; }
+      else if (vatType === 'inclusive') { subtotal = raw / 1.07; vat = raw - subtotal; }
+      return { subtotal, vat, grandTotal, vatType };
+    }
+
+    function renderCart() {
+      document.getElementById('saleCartBody').innerHTML = cart.map((it, idx) => `
+        <tr>
+          <td class="py-2.5 px-3 font-semibold">${it.name}</td>
+          <td class="py-2.5 px-2 text-right">${fmtBaht(it.price)}</td>
+          <td class="py-2.5 px-2 text-center font-bold">${it.qty} แพ็ค</td>
+          <td class="py-2.5 px-3 text-right font-bold text-[#2140b0]">${fmtBaht(it.price * it.qty)}</td>
+          <td class="py-2.5 px-2 text-right"><button type="button" data-rm="${idx}" class="text-rose-500 font-bold">ลบ</button></td>
+        </tr>`).join('') || '<tr><td colspan="5" class="py-6 text-center text-xs text-[#7a849e]">ยังไม่มีสินค้าในตะกร้าขาย</td></tr>';
+
+      const { subtotal, vat, grandTotal, vatType } = calcTotals();
+      document.getElementById('calcSubtotal').textContent = fmtBaht(subtotal);
+      document.getElementById('calcVat').textContent = fmtBaht(vat);
+      document.getElementById('calcGrandTotal').textContent = fmtBaht(grandTotal);
+      document.getElementById('calcVatLabel').textContent = `ภาษีมูลค่าเพิ่ม (${VAT_TYPE_LABELS[vatType]})`;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initLayout('sales', 'บันทึกการขาย & คำนวณ VAT', 'สร้างคำสั่งซื้อ ตัดสต็อกอัตโนมัติ และเลือกคิดภาษีมูลค่าเพิ่ม 7% ได้ 3 รูปแบบ');
+      document.getElementById('saleCustomerSelect').innerHTML = store.customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      document.getElementById('saleProductSelect').innerHTML = store.products.map(p => `<option value="${p.id}">${p.name} — ฿${p.price}/แพ็ค (เหลือ ${p.stock})</option>`).join('');
+      document.getElementById('saleVatType').addEventListener('change', renderCart);
+
+      document.getElementById('addToCartBtn').addEventListener('click', () => {
+        const pid = document.getElementById('saleProductSelect').value;
+        const qty = parseInt(document.getElementById('saleQtyInput').value, 10);
+        const prod = store.products.find(p => p.id === pid);
+        if (!prod || !qty || qty < 1) return;
+        const ex = cart.find(c => c.productId === pid);
+        if ((ex ? ex.qty : 0) + qty > prod.stock) {
+          showToast(`สต็อกไม่เพียงพอ! คงเหลือเพียง ${prod.stock} แพ็ค`, 'error');
+          return;
+        }
+        if (ex) ex.qty += qty; else cart.push({ productId: prod.id, name: prod.name, price: prod.price, qty });
+        renderCart();
+      });
+
+      document.addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-rm]');
+        if (rm) { cart.splice(parseInt(rm.dataset.rm, 10), 1); renderCart(); }
+      });
+
+      document.getElementById('confirmSaleBtn').addEventListener('click', () => {
+        if (cart.length === 0) { showToast('กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการ', 'error'); return; }
+        const customerId = document.getElementById('saleCustomerSelect').value;
+        const { subtotal, vat, grandTotal, vatType } = calcTotals();
+        const payMode = document.getElementById('saleInitialPayMode').value;
+        const docType = document.getElementById('saleInitialDocType').value;
+
+        const orderId = 'SO-2026-' + String(store.orders.length + 1).padStart(3, '0');
+        const paidAmount = payMode === 'full' ? grandTotal : payMode === 'partial' ? Math.round(grandTotal * 0.5) : 0;
+        const status = paidAmount >= grandTotal ? 'ชำระครบ' : paidAmount > 0 ? 'ชำระบางส่วน' : 'ค้างชำระ';
+
+        cart.forEach(item => {
+          const prod = store.products.find(p => p.id === item.productId);
+          if (prod) {
+            prod.stock -= item.qty;
+            store.stockMovements.push({ id: 'MV-' + String(store.stockMovements.length + 1).padStart(3, '0'), date: '2026-11-22 ' + new Date().toTimeString().slice(0, 5), productName: prod.name, type: 'OUT', qty: item.qty, ref: `${orderId} ตัดสต็อกอัตโนมัติ` });
+          }
+        });
+        store.orders.push({ id: orderId, customerId, date: '2026-11-22', vatType, items: cart, subtotal, vat, grandTotal, paidAmount, status });
+        const docId = 'DOC-' + String(store.documents.length + 1).padStart(3, '0');
+        store.documents.push({ id: docId, number: `${docType}-2026-${String(store.documents.length + 1).padStart(3, '0')}`, type: docType, orderId, date: '2026-11-22' });
+        if (paidAmount > 0) {
+          store.payments.push({ id: 'PAY-' + String(store.payments.length + 1).padStart(3, '0'), orderId, installmentNo: 1, date: '2026-11-22', amount: paidAmount, method: 'โอนผ่านธนาคาร', note: payMode === 'full' ? 'ชำระเต็มจำนวน' : 'มัดจำงวดที่ 1 (50%)' });
+        }
+        saveStore(store);
+        location.href = `documents.html?doc=${docId}`;
+      });
+
+      renderCart();
+    });
+    
+  </script>
+</body>
+</html>
